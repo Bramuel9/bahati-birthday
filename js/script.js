@@ -1,10 +1,100 @@
 // =========================
+// INTRO + MUSIC
+// =========================
+
+const intro = document.getElementById("intro");
+const music = document.getElementById("birthdayMusic");
+const musicToggle = document.getElementById("musicToggle");
+
+
+async function startMusic() {
+
+    if (!music) return;
+
+    try {
+
+        await music.play();
+
+        if (musicToggle) {
+
+            musicToggle.classList.add("playing");
+
+            musicToggle.innerHTML =
+                "♫ <span>Pause our song</span>";
+
+        }
+
+    } catch (error) {
+
+        console.log("Music playback was blocked.");
+
+    }
+
+}
+
+
+function openSurprise() {
+
+    if (intro) {
+        intro.classList.add("hide");
+    }
+
+    window.scrollTo({
+        top: 0,
+        behavior: "smooth"
+    });
+
+    startMusic();
+
+}
+
+
+// =========================
+// MUSIC PLAY / PAUSE
+// =========================
+
+if (musicToggle && music) {
+
+    musicToggle.addEventListener("click", async () => {
+
+        if (music.paused) {
+
+            try {
+
+                await music.play();
+
+                musicToggle.classList.add("playing");
+
+                musicToggle.innerHTML =
+                    "♫ <span>Pause the song</span>";
+
+            } catch (error) {
+
+                console.log("Unable to play music.");
+
+            }
+
+        } else {
+
+            music.pause();
+
+            musicToggle.classList.remove("playing");
+
+            musicToggle.innerHTML =
+                "♫ <span>Play our song</span>";
+
+        }
+
+    });
+
+}
+
+
+// =========================
 // COUNTDOWN
 // =========================
 
-
 const target = new Date("2026-08-22T00:00:00");
-
 
 const daysEl = document.getElementById("cd-days");
 const hoursEl = document.getElementById("cd-hours");
@@ -12,138 +102,143 @@ const minsEl = document.getElementById("cd-mins");
 const secsEl = document.getElementById("cd-secs");
 
 
-function pad(num){
+function pad(num) {
 
-return String(num).padStart(2,"0");
-
-}
-
-
-
-function updateCountdown(){
-
-
-let diff = target - new Date();
-
-
-if(diff < 0){
-
-diff = 0;
+    return String(num).padStart(2, "0");
 
 }
 
 
+function updateCountdown() {
 
-const days =
-Math.floor(
-diff/(1000*60*60*24)
-);
+    const now = new Date();
 
+    let diff = target - now;
 
-
-const hours =
-Math.floor(
-(diff/(1000*60*60))%24
-);
+    if (diff < 0) {
+        diff = 0;
+    }
 
 
-
-const mins =
-Math.floor(
-(diff/(1000*60))%60
-);
-
+    const days =
+        Math.floor(
+            diff / (1000 * 60 * 60 * 24)
+        );
 
 
-const secs =
-Math.floor(
-(diff/1000)%60
-);
+    const hours =
+        Math.floor(
+            (diff / (1000 * 60 * 60)) % 24
+        );
 
 
+    const mins =
+        Math.floor(
+            (diff / (1000 * 60)) % 60
+        );
 
-daysEl.textContent = pad(days);
 
-hoursEl.textContent = pad(hours);
+    const secs =
+        Math.floor(
+            (diff / 1000) % 60
+        );
 
-minsEl.textContent = pad(mins);
 
-secsEl.textContent = pad(secs);
+    if (daysEl) {
+        daysEl.textContent = pad(days);
+    }
 
+    if (hoursEl) {
+        hoursEl.textContent = pad(hours);
+    }
+
+    if (minsEl) {
+        minsEl.textContent = pad(mins);
+    }
+
+    if (secsEl) {
+        secsEl.textContent = pad(secs);
+    }
 
 }
-
 
 
 updateCountdown();
 
-setInterval(updateCountdown,1000);
-
-
-
+setInterval(updateCountdown, 1000);
 
 
 // =========================
 // SCROLL REVEAL
 // =========================
 
-
 const revealElements =
-document.querySelectorAll(".reveal");
+    document.querySelectorAll(".reveal");
 
 
-const observer =
-new IntersectionObserver(entries=>{
+if ("IntersectionObserver" in window) {
+
+    const observer =
+        new IntersectionObserver(
+            entries => {
+
+                entries.forEach(entry => {
+
+                    if (entry.isIntersecting) {
+
+                        entry.target.classList.add("in");
+
+                        observer.unobserve(entry.target);
+
+                    }
+
+                });
+
+            },
+            {
+                threshold: 0.15
+            }
+        );
 
 
-entries.forEach(entry=>{
+    revealElements.forEach(element => {
 
+        observer.observe(element);
 
-if(entry.isIntersecting){
+    });
 
-entry.target.classList.add("in");
+} else {
 
-observer.unobserve(entry.target);
+    revealElements.forEach(element => {
+
+        element.classList.add("in");
+
+    });
 
 }
-
-
-});
-
-
-},
-{
-threshold:.15
-});
-
-
-
-revealElements.forEach(el=>{
-
-observer.observe(el);
-
-});
-
-
-
 
 
 // =========================
 // SPARKLES
 // =========================
 
-
 const sparkleBox =
-document.getElementById("sparkles");
+    document.getElementById("sparkles");
 
 
-const sparkleCount =
-window.innerWidth < 700 ? 14 : 26;
+const prefersReducedMotion =
+    window.matchMedia(
+        "(prefers-reduced-motion: reduce)"
+    ).matches;
 
 
-if (sparkleBox) {
+if (sparkleBox && !prefersReducedMotion) {
+
+    const sparkleCount =
+        window.innerWidth < 700 ? 14 : 26;
+
+
     for (let i = 0; i < sparkleCount; i++) {
-
 
         const sparkle =
             document.createElement("div");
@@ -168,156 +263,21 @@ if (sparkleBox) {
             Math.random() * 10 + "s";
 
 
+        const size =
+            1.5 + Math.random() * 2;
+
+
+        sparkle.style.width =
+            size + "px";
+
+
+        sparkle.style.height =
+            size + "px";
+
+
         sparkleBox.appendChild(sparkle);
 
-
     }
-}
-
-
-
-
-
-// =========================
-// CANDLE
-// =========================
-
-
-const candle =
-document.getElementById("candleWrap");
-
-
-const wishMessage =
-document.getElementById("wishMessage");
-
-
-const hint =
-document.getElementById("candleHint");
-
-
-const burst =
-document.getElementById("wishBurst");
-
-
-
-let blown=false;
-
-
-
-function createBurst(){
-
-
-burst.innerHTML="";
-
-
-for(let i=0;i<20;i++){
-
-
-const particle =
-document.createElement("div");
-
-
-particle.className="wish-particle";
-
-
-const angle =
-Math.random()*Math.PI*2;
-
-
-const distance =
-40+Math.random()*60;
-
-
-
-const x =
-Math.cos(angle)*distance;
-
-
-const y =
-Math.sin(angle)*distance;
-
-
-
-particle.style.setProperty(
-"--tx",
-`translate(${x}px,${y}px)`
-);
-
-
-
-burst.appendChild(particle);
-
-
-}
-
-
-
-requestAnimationFrame(()=>{
-
-burst.classList.add("active");
-
-});
-
-
-}
-
-
-
-function blowCandle(){
-
-
-if(blown)return;
-
-
-blown=true;
-
-
-candle.classList.add("blown");
-
-
-hint.style.opacity=0;
-
-
-createBurst();
-
-
-
-setTimeout(()=>{
-
-wishMessage.classList.add("show");
-
-},400);
-
-
-}
-
-
-
-candle.addEventListener(
-"click",
-blowCandle
-);
-
-
-
-candle.addEventListener(
-"keydown",
-e=>{
-
-
-if(e.key==="Enter" || e.key===" "){
-
-blowCandle();
-
-}
-
-
-});
-
-function showSecret(){
-
-document.getElementById("secret")
-.style.display="block";
 
 }
 
@@ -327,57 +287,225 @@ document.getElementById("secret")
 // =========================
 
 const hearts =
-document.getElementById("hearts");
+    document.getElementById("hearts");
 
 
-for(let i=0;i<15;i++){
+if (hearts && !prefersReducedMotion) {
 
-    const heart =
-    document.createElement("div");
-
-
-    heart.className="heart";
-
-    heart.innerHTML="♥";
+    const heartCount =
+        window.innerWidth < 700 ? 8 : 15;
 
 
-    heart.style.left =
-    Math.random()*100+"vw";
+    for (let i = 0; i < heartCount; i++) {
+
+        const heart =
+            document.createElement("div");
 
 
-    heart.style.animationDelay =
-    Math.random()*10+"s";
+        heart.className = "heart";
+
+        heart.innerHTML = "♥";
 
 
-    heart.style.animationDuration =
-    (8+Math.random()*8)+"s";
+        heart.style.left =
+            Math.random() * 100 + "vw";
 
 
-    hearts.appendChild(heart);
+        heart.style.animationDelay =
+            Math.random() * 10 + "s";
+
+
+        heart.style.animationDuration =
+            (8 + Math.random() * 8) + "s";
+
+
+        heart.style.fontSize =
+            (12 + Math.random() * 12) + "px";
+
+
+        hearts.appendChild(heart);
+
+    }
 
 }
 
+
 // =========================
-// INTRO SCREEN
+// CANDLE
 // =========================
 
-
-function openSurprise(){
-
-const intro =
-document.getElementById("intro");
+const candle =
+    document.getElementById("candleWrap");
 
 
-intro.classList.add("hide");
+const wishMessage =
+    document.getElementById("wishMessage");
 
 
+const hint =
+    document.getElementById("candleHint");
 
-window.scrollTo({
 
-top:0,
+const burst =
+    document.getElementById("wishBurst");
 
-behavior:"smooth"
 
-});
+let blown = false;
+
+
+function createBurst() {
+
+    if (!burst) return;
+
+
+    burst.innerHTML = "";
+
+
+    const particleCount = 20;
+
+
+    for (
+        let i = 0;
+        i < particleCount;
+        i++
+    ) {
+
+        const particle =
+            document.createElement("div");
+
+
+        particle.className =
+            "wish-particle";
+
+
+        const angle =
+            (Math.PI * 2 * i) /
+            particleCount;
+
+
+        const distance =
+            40 + Math.random() * 60;
+
+
+        const x =
+            Math.cos(angle) * distance;
+
+
+        const y =
+            Math.sin(angle) * distance - 20;
+
+
+        particle.style.setProperty(
+            "--tx",
+            `translate(${x}px, ${y}px)`
+        );
+
+
+        particle.style.animationDelay =
+            Math.random() * 0.15 + "s";
+
+
+        burst.appendChild(particle);
+
+    }
+
+
+    requestAnimationFrame(() => {
+
+        burst.classList.add("active");
+
+    });
+
+}
+
+
+function blowCandle() {
+
+    if (blown) return;
+
+    blown = true;
+
+
+    if (candle) {
+
+        candle.classList.add("blown");
+
+    }
+
+
+    if (hint) {
+
+        hint.style.opacity = "0";
+
+    }
+
+
+    createBurst();
+
+
+    setTimeout(() => {
+
+        if (wishMessage) {
+
+            wishMessage.classList.add("show");
+
+        }
+
+    }, 400);
+
+}
+
+
+if (candle) {
+
+    candle.addEventListener(
+        "click",
+        blowCandle
+    );
+
+
+    candle.addEventListener(
+        "keydown",
+        event => {
+
+            if (
+                event.key === "Enter" ||
+                event.key === " "
+            ) {
+
+                event.preventDefault();
+
+                blowCandle();
+
+            }
+
+        }
+    );
+
+}
+
+
+// =========================
+// SECRET MESSAGE
+// =========================
+
+function showSecret() {
+
+    const secret =
+        document.getElementById("secret");
+
+
+    if (!secret) return;
+
+
+    if (secret.style.display === "block") {
+
+        secret.style.display = "none";
+
+    } else {
+
+        secret.style.display = "block";
+
+    }
 
 }
