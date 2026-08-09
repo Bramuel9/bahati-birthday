@@ -1,3 +1,89 @@
+
+// =========================================
+// BIRTHDAY MODE
+// =========================================
+
+// =========================================
+// BIRTHDAY MODE + MIDNIGHT REVEAL
+// =========================================
+
+const birthdayReveal =
+    document.getElementById("birthdayReveal");
+
+
+let birthdayActivated = false;
+
+
+function checkBirthdayMode() {
+
+    const now = new Date();
+
+    const birthdayYear = 2026;
+    const birthdayMonth = 7; // August
+    const birthdayDay = 22;
+
+
+    const isBirthday =
+        now.getFullYear() === birthdayYear &&
+        now.getMonth() === birthdayMonth &&
+        now.getDate() === birthdayDay;
+
+
+    if (isBirthday) {
+
+        document.body.classList.add(
+            "birthday-mode"
+        );
+
+
+        /*
+         * Only show the cinematic reveal
+         * once during this page session.
+         */
+
+        if (!birthdayActivated) {
+
+            birthdayActivated = true;
+
+            document.body.classList.add(
+                "birthday-reveal-active"
+            );
+
+
+            /*
+             * Remove the cinematic screen
+             * after the animation has played.
+             */
+
+            setTimeout(() => {
+
+                document.body.classList.remove(
+                    "birthday-reveal-active"
+                );
+
+            }, 6500);
+
+        }
+
+    } else {
+
+        document.body.classList.remove(
+            "birthday-mode"
+        );
+
+    }
+
+}
+
+
+checkBirthdayMode();
+
+
+setInterval(
+    checkBirthdayMode,
+    60 * 1000
+);
+
 // =========================
 // INTRO + MUSIC
 // =========================
