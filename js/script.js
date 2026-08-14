@@ -1,15 +1,183 @@
 
 // =========================================
-// BIRTHDAY MODE
+// ERROR REPORTING HELPERS
 // =========================================
+
+function reportError(context, error) {
+
+    console.error(
+        `[birthday] ${context}:`,
+        error
+    );
+
+}
+
+
+function reportMissingElement(id, feature) {
+
+    console.warn(
+        `[birthday] Element "#${id}" was not found, ` +
+        `so ${feature} is disabled.`
+    );
+
+}
+
+
+function getElement(id, feature) {
+
+    const element =
+        document.getElementById(id);
+
+
+    if (!element) {
+
+        reportMissingElement(id, feature);
+
+    }
+
+
+    return element;
+
+}
+
+
+/*
+ * Every feature below is initialised through
+ * this helper so a failure in one of them is
+ * reported instead of silently stopping the
+ * rest of the page from working.
+ */
+
+function safeInit(feature, init) {
+
+    try {
+
+        init();
+
+    } catch (error) {
+
+        reportError(
+            `${feature} failed to initialise`,
+            error
+        );
+
+    }
+
+}
+
+
+/*
+ * A repeating task that keeps running after a
+ * failure would flood the console, so it is
+ * stopped once it has failed a few times in a
+ * row and the failure is reported.
+ */
+
+function safeInterval(feature, task, delay) {
+
+    let failures = 0;
+
+
+    const id = setInterval(() => {
+
+        try {
+
+            task();
+
+            failures = 0;
+
+        } catch (error) {
+
+            failures++;
+
+            reportError(
+                `${feature} update failed ` +
+                `(attempt ${failures})`,
+                error
+            );
+
+
+            if (failures >= 3) {
+
+                clearInterval(id);
+
+                reportError(
+                    `${feature} was stopped after ` +
+                    "repeated failures",
+                    error
+                );
+
+            }
+
+        }
+
+    }, delay);
+
+
+    return id;
+
+}
+
+
+window.addEventListener("error", event => {
+
+    reportError(
+        "Uncaught error",
+        event.error || event.message
+    );
+
+});
+
+
+window.addEventListener(
+    "unhandledrejection",
+    event => {
+
+        reportError(
+            "Unhandled promise rejection",
+            event.reason
+        );
+
+    }
+);
+
+
+// =========================================
+// MOTION PREFERENCE
+// =========================================
+
+function prefersReducedMotion() {
+
+    try {
+
+        return (
+            typeof window.matchMedia === "function" &&
+            window.matchMedia(
+                "(prefers-reduced-motion: reduce)"
+            ).matches
+        );
+
+    } catch (error) {
+
+        reportError(
+            "Could not read the motion preference",
+            error
+        );
+
+
+        return false;
+
+    }
+
+}
+
+
+const reducedMotion = prefersReducedMotion();
+
 
 // =========================================
 // BIRTHDAY MODE + MIDNIGHT REVEAL
 // =========================================
-
-const birthdayReveal =
-    document.getElementById("birthdayReveal");
-
 
 let birthdayActivated = false;
 
@@ -76,43 +244,213 @@ function checkBirthdayMode() {
 }
 
 
-checkBirthdayMode();
+safeInit("Birthday mode", () => {
 
+    checkBirthdayMode();
 
-setInterval(
-    checkBirthdayMode,
-    60 * 1000
-);
+    safeInterval(
+        "Birthday mode",
+        checkBirthdayMode,
+        60 * 1000
+    );
+
+});
+
 
 // =========================
 // INTRO + MUSIC
 // =========================
 
-const intro = document.getElementById("intro");
-const music = document.getElementById("birthdayMusic");
-const musicToggle = document.getElementById("musicToggle");
+const intro = getElement("intro", "the intro screen");
+
+const music = getElement("birthdayMusic", "the music");
+
+const musicToggle =
+    getElement("musicToggle", "the music button");
+
+
+let musicUnavailable = false;
+
+
+function setMusicToggleState(state) {
+
+    if (!musicToggle) return;
+
+
+    if (state === "playing") {
+
+        musicToggle.classList.add("playing");
+
+        musicToggle.innerHTML =
+            "♫ <span>Pause our song</span>";
+
+        musicToggle.setAttribute(
+            "aria-label",
+            "Pause birthday music"
+        );
+
+    } else if (state === "unavailable") {
+
+        musicToggle.classList.remove("playing");
+
+        musicToggle.disabled = true;
+
+        musicToggle.innerHTML =
+            "♫ <span>Song unavailable</span>";
+
+        musicToggle.setAttribute(
+            "aria-label",
+            "Birthday music could not be loaded"
+        );
+
+    } else if (state === "blocked") {
+
+        musicToggle.classList.remove("playing");
+
+        musicToggle.innerHTML =
+            "♫ <span>Tap to play our song</span>";
+
+        musicToggle.setAttribute(
+            "aria-label",
+            "Play birthday music"
+        );
+
+    } else {
+
+        musicToggle.classList.remove("playing");
+
+        musicToggle.innerHTML =
+            "♫ <span>Play our song</span>";
+
+        musicToggle.setAttribute(
+            "aria-label",
+            "Play birthday music"
+        );
+
+    }
+
+}
+
+
+/*
+ * A missing or unplayable audio file only
+ * surfaces through these events, so the button
+ * is updated to say the song cannot be played
+ * instead of looking like it does nothing.
+ */
+
+if (music) {
+
+    music.addEventListener("error", () => {
+
+        musicUnavailable = true;
+
+        reportError(
+            "Birthday music could not be loaded",
+            music.error ||
+            new Error("Unknown media error")
+        );
+
+        setMusicToggleState("unavailable");
+
+    });
+
+
+    const source =
+        music.querySelector("source");
+
+
+    if (source) {
+
+        source.addEventListener("error", () => {
+
+            musicUnavailable = true;
+
+            reportError(
+                "Birthday music source could not " +
+                "be loaded",
+                new Error(
+                    `Failed to load ${source.getAttribute("src")}`
+                )
+            );
+
+            setMusicToggleState("unavailable");
+
+        });
+
+    }
+
+}
 
 
 async function startMusic() {
 
-    if (!music) return;
+    if (!music || musicUnavailable) {
+
+        return false;
+
+    }
+
 
     try {
 
         await music.play();
 
-        if (musicToggle) {
+        setMusicToggleState("playing");
 
-            musicToggle.classList.add("playing");
-
-            musicToggle.innerHTML =
-                "♫ <span>Pause our song</span>";
-
-        }
+        return true;
 
     } catch (error) {
 
-        console.log("Music playback was blocked.");
+        /*
+         * Autoplay restrictions are expected, so
+         * they are reported to the visitor through
+         * the button rather than as a page error.
+         */
+
+        if (error && error.name === "NotAllowedError") {
+
+            console.info(
+                "[birthday] Autoplay was blocked, " +
+                "waiting for a tap on the music button."
+            );
+
+            setMusicToggleState("blocked");
+
+        } else {
+
+            reportError("Music playback failed", error);
+
+            setMusicToggleState("paused");
+
+        }
+
+
+        return false;
+
+    }
+
+}
+
+
+function scrollToTop() {
+
+    try {
+
+        window.scrollTo({
+            top: 0,
+            behavior: reducedMotion ? "auto" : "smooth"
+        });
+
+    } catch (error) {
+
+        reportError(
+            "Smooth scrolling is unsupported, " +
+            "falling back to an instant scroll",
+            error
+        );
+
+        window.scrollTo(0, 0);
 
     }
 
@@ -122,15 +460,20 @@ async function startMusic() {
 function openSurprise() {
 
     if (intro) {
+
         intro.classList.add("hide");
+
     }
 
-    window.scrollTo({
-        top: 0,
-        behavior: "smooth"
-    });
 
-    startMusic();
+    scrollToTop();
+
+
+    startMusic().catch(error => {
+
+        reportError("Could not start the music", error);
+
+    });
 
 }
 
@@ -143,31 +486,39 @@ if (musicToggle && music) {
 
     musicToggle.addEventListener("click", async () => {
 
-        if (music.paused) {
+        try {
 
-            try {
+            if (music.paused) {
+
+                if (musicUnavailable) {
+
+                    setMusicToggleState("unavailable");
+
+                    return;
+
+                }
+
 
                 await music.play();
 
-                musicToggle.classList.add("playing");
+                setMusicToggleState("playing");
 
-                musicToggle.innerHTML =
-                    "♫ <span>Pause the song</span>";
+            } else {
 
-            } catch (error) {
+                music.pause();
 
-                console.log("Unable to play music.");
+                setMusicToggleState("paused");
 
             }
 
-        } else {
+        } catch (error) {
 
-            music.pause();
+            reportError(
+                "Could not toggle the music",
+                error
+            );
 
-            musicToggle.classList.remove("playing");
-
-            musicToggle.innerHTML =
-                "♫ <span>Play our song</span>";
+            setMusicToggleState("paused");
 
         }
 
@@ -182,13 +533,20 @@ if (musicToggle && music) {
 
 const target = new Date("2026-08-22T00:00:00");
 
-const daysEl = document.getElementById("cd-days");
-const hoursEl = document.getElementById("cd-hours");
-const minsEl = document.getElementById("cd-mins");
-const secsEl = document.getElementById("cd-secs");
+const daysEl = getElement("cd-days", "the countdown");
+const hoursEl = getElement("cd-hours", "the countdown");
+const minsEl = getElement("cd-mins", "the countdown");
+const secsEl = getElement("cd-secs", "the countdown");
 
 
 function pad(num) {
+
+    if (!Number.isFinite(num)) {
+
+        return "--";
+
+    }
+
 
     return String(num).padStart(2, "0");
 
@@ -201,8 +559,16 @@ function updateCountdown() {
 
     let diff = target - now;
 
-    if (diff < 0) {
+    /*
+     * A non finite difference means the target
+     * date is unusable, and pad() then renders
+     * placeholders instead of "NaN".
+     */
+
+    if (Number.isFinite(diff) && diff < 0) {
+
         diff = 0;
+
     }
 
 
@@ -249,9 +615,22 @@ function updateCountdown() {
 }
 
 
-updateCountdown();
+safeInit("Countdown", () => {
 
-setInterval(updateCountdown, 1000);
+    if (!Number.isFinite(target.getTime())) {
+
+        throw new Error(
+            "The countdown target date is invalid"
+        );
+
+    }
+
+
+    updateCountdown();
+
+    safeInterval("Countdown", updateCountdown, 1000);
+
+});
 
 
 // =========================
@@ -262,38 +641,7 @@ const revealElements =
     document.querySelectorAll(".reveal");
 
 
-if ("IntersectionObserver" in window) {
-
-    const observer =
-        new IntersectionObserver(
-            entries => {
-
-                entries.forEach(entry => {
-
-                    if (entry.isIntersecting) {
-
-                        entry.target.classList.add("in");
-
-                        observer.unobserve(entry.target);
-
-                    }
-
-                });
-
-            },
-            {
-                threshold: 0.15
-            }
-        );
-
-
-    revealElements.forEach(element => {
-
-        observer.observe(element);
-
-    });
-
-} else {
+function revealAll() {
 
     revealElements.forEach(element => {
 
@@ -304,21 +652,80 @@ if ("IntersectionObserver" in window) {
 }
 
 
+safeInit("Scroll reveal", () => {
+
+    if (!("IntersectionObserver" in window)) {
+
+        revealAll();
+
+        return;
+
+    }
+
+
+    try {
+
+        const observer =
+            new IntersectionObserver(
+                entries => {
+
+                    entries.forEach(entry => {
+
+                        if (entry.isIntersecting) {
+
+                            entry.target.classList.add("in");
+
+                            observer.unobserve(entry.target);
+
+                        }
+
+                    });
+
+                },
+                {
+                    threshold: 0.15
+                }
+            );
+
+
+        revealElements.forEach(element => {
+
+            observer.observe(element);
+
+        });
+
+    } catch (error) {
+
+        /*
+         * The sections must stay readable even if
+         * the observer cannot be used.
+         */
+
+        reportError(
+            "Scroll reveal is unavailable, " +
+            "showing every section",
+            error
+        );
+
+        revealAll();
+
+    }
+
+});
+
+
 // =========================
 // SPARKLES
 // =========================
 
-const sparkleBox =
-    document.getElementById("sparkles");
+safeInit("Sparkles", () => {
+
+    const sparkleBox =
+        getElement("sparkles", "the sparkles");
 
 
-const prefersReducedMotion =
-    window.matchMedia(
-        "(prefers-reduced-motion: reduce)"
-    ).matches;
+    if (!sparkleBox || reducedMotion) return;
 
-
-if (sparkleBox && !prefersReducedMotion) {
 
     const sparkleCount =
         window.innerWidth < 700 ? 14 : 26;
@@ -365,18 +772,21 @@ if (sparkleBox && !prefersReducedMotion) {
 
     }
 
-}
+});
 
 
 // =========================
 // FLOATING HEARTS
 // =========================
 
-const hearts =
-    document.getElementById("hearts");
+safeInit("Floating hearts", () => {
+
+    const hearts =
+        getElement("hearts", "the floating hearts");
 
 
-if (hearts && !prefersReducedMotion) {
+    if (!hearts || reducedMotion) return;
+
 
     const heartCount =
         window.innerWidth < 700 ? 8 : 15;
@@ -390,7 +800,7 @@ if (hearts && !prefersReducedMotion) {
 
         heart.className = "heart";
 
-        heart.innerHTML = "♥";
+        heart.textContent = "♥";
 
 
         heart.style.left =
@@ -413,7 +823,52 @@ if (hearts && !prefersReducedMotion) {
 
     }
 
-}
+});
+
+
+// =========================
+// MEMORY PHOTOS
+// =========================
+
+/*
+ * A photo that fails to load leaves an empty
+ * card, so the card is given a caption instead.
+ */
+
+safeInit("Memory photos", () => {
+
+    const photos =
+        document.querySelectorAll(".memory-card img");
+
+
+    photos.forEach(photo => {
+
+        function handleFailure() {
+
+            photo.classList.add("img-missing");
+
+            reportError(
+                "Memory photo could not be loaded",
+                new Error(
+                    `Failed to load ${photo.getAttribute("src")}`
+                )
+            );
+
+        }
+
+
+        photo.addEventListener("error", handleFailure);
+
+
+        if (photo.complete && photo.naturalWidth === 0) {
+
+            handleFailure();
+
+        }
+
+    });
+
+});
 
 
 // =========================
@@ -421,19 +876,19 @@ if (hearts && !prefersReducedMotion) {
 // =========================
 
 const candle =
-    document.getElementById("candleWrap");
+    getElement("candleWrap", "the candle");
 
 
 const wishMessage =
-    document.getElementById("wishMessage");
+    getElement("wishMessage", "the wish message");
 
 
 const hint =
-    document.getElementById("candleHint");
+    getElement("candleHint", "the candle hint");
 
 
 const burst =
-    document.getElementById("wishBurst");
+    getElement("wishBurst", "the wish burst");
 
 
 let blown = false;
@@ -526,7 +981,20 @@ function blowCandle() {
     }
 
 
-    createBurst();
+    /*
+     * The wish must still appear even if the
+     * particle burst cannot be built.
+     */
+
+    try {
+
+        createBurst();
+
+    } catch (error) {
+
+        reportError("Wish burst failed", error);
+
+    }
 
 
     setTimeout(() => {
@@ -578,7 +1046,7 @@ if (candle) {
 function showSecret() {
 
     const secret =
-        document.getElementById("secret");
+        getElement("secret", "the secret message");
 
 
     if (!secret) return;
