@@ -1,0 +1,19 @@
+{
+  "name": "bahati-birthday",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Birthday surprise website",
+  "scripts": {
+    "test": "vitest run",
+    "test:watch": "vitest",
+    "coverage": "vitest run --mode coverage"
+  },
+  "devDependencies": {
+    "istanbul-lib-coverage": "^3.2.2",
+    "istanbul-lib-instrument": "^6.0.3",
+    "istanbul-lib-report": "^3.0.1",
+    "istanbul-reports": "^3.2.0",
+    "jsdom": "^25.0.1",
+    "vitest": "^2.1.9"
+  }
+}
