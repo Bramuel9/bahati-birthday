@@ -7,8 +7,7 @@
 // BIRTHDAY MODE + MIDNIGHT REVEAL
 // =========================================
 
-const birthdayReveal =
-    document.getElementById("birthdayReveal");
+const birthdayReveal = byId("birthdayReveal");
 
 
 let birthdayActivated = false;
@@ -88,12 +87,24 @@ setInterval(
 // INTRO + MUSIC
 // =========================
 
-const intro = document.getElementById("intro");
-const music = document.getElementById("birthdayMusic");
-const musicToggle = document.getElementById("musicToggle");
+const intro = byId("intro");
+const music = byId("birthdayMusic");
+const musicToggle = byId("musicToggle");
 
 
-async function startMusic() {
+function setMusicToggle(playing, label) {
+
+    if (!musicToggle) return;
+
+    musicToggle.classList.toggle("playing", playing);
+
+    musicToggle.innerHTML =
+        `♫ <span>${label}</span>`;
+
+}
+
+
+async function playMusic(pauseLabel, blockedMessage) {
 
     if (!music) return;
 
@@ -101,18 +112,11 @@ async function startMusic() {
 
         await music.play();
 
-        if (musicToggle) {
-
-            musicToggle.classList.add("playing");
-
-            musicToggle.innerHTML =
-                "♫ <span>Pause our song</span>";
-
-        }
+        setMusicToggle(true, pauseLabel);
 
     } catch (error) {
 
-        console.log("Music playback was blocked.");
+        console.log(blockedMessage);
 
     }
 
@@ -130,7 +134,10 @@ function openSurprise() {
         behavior: "smooth"
     });
 
-    startMusic();
+    playMusic(
+        "Pause our song",
+        "Music playback was blocked."
+    );
 
 }
 
@@ -141,33 +148,20 @@ function openSurprise() {
 
 if (musicToggle && music) {
 
-    musicToggle.addEventListener("click", async () => {
+    musicToggle.addEventListener("click", () => {
 
         if (music.paused) {
 
-            try {
-
-                await music.play();
-
-                musicToggle.classList.add("playing");
-
-                musicToggle.innerHTML =
-                    "♫ <span>Pause the song</span>";
-
-            } catch (error) {
-
-                console.log("Unable to play music.");
-
-            }
+            playMusic(
+                "Pause the song",
+                "Unable to play music."
+            );
 
         } else {
 
             music.pause();
 
-            musicToggle.classList.remove("playing");
-
-            musicToggle.innerHTML =
-                "♫ <span>Play our song</span>";
+            setMusicToggle(false, "Play our song");
 
         }
 
@@ -182,17 +176,27 @@ if (musicToggle && music) {
 
 const target = new Date("2026-08-22T00:00:00");
 
-const daysEl = document.getElementById("cd-days");
-const hoursEl = document.getElementById("cd-hours");
-const minsEl = document.getElementById("cd-mins");
-const secsEl = document.getElementById("cd-secs");
-
-
-function pad(num) {
-
-    return String(num).padStart(2, "0");
-
-}
+const countdownParts = [
+    {
+        element: byId("cd-days"),
+        ms: 1000 * 60 * 60 * 24
+    },
+    {
+        element: byId("cd-hours"),
+        ms: 1000 * 60 * 60,
+        modulo: 24
+    },
+    {
+        element: byId("cd-mins"),
+        ms: 1000 * 60,
+        modulo: 60
+    },
+    {
+        element: byId("cd-secs"),
+        ms: 1000,
+        modulo: 60
+    }
+];
 
 
 function updateCountdown() {
@@ -206,45 +210,20 @@ function updateCountdown() {
     }
 
 
-    const days =
-        Math.floor(
-            diff / (1000 * 60 * 60 * 24)
+    countdownParts.forEach(part => {
+
+        const total = diff / part.ms;
+
+        const value = part.modulo
+            ? total % part.modulo
+            : total;
+
+        setText(
+            part.element,
+            pad(Math.floor(value))
         );
 
-
-    const hours =
-        Math.floor(
-            (diff / (1000 * 60 * 60)) % 24
-        );
-
-
-    const mins =
-        Math.floor(
-            (diff / (1000 * 60)) % 60
-        );
-
-
-    const secs =
-        Math.floor(
-            (diff / 1000) % 60
-        );
-
-
-    if (daysEl) {
-        daysEl.textContent = pad(days);
-    }
-
-    if (hoursEl) {
-        hoursEl.textContent = pad(hours);
-    }
-
-    if (minsEl) {
-        minsEl.textContent = pad(mins);
-    }
-
-    if (secsEl) {
-        secsEl.textContent = pad(secs);
-    }
+    });
 
 }
 
@@ -308,62 +287,39 @@ if ("IntersectionObserver" in window) {
 // SPARKLES
 // =========================
 
-const sparkleBox =
-    document.getElementById("sparkles");
+const sparkleBox = byId("sparkles");
 
 
-const prefersReducedMotion =
-    window.matchMedia(
-        "(prefers-reduced-motion: reduce)"
-    ).matches;
+const reducedMotion = prefersReducedMotion();
 
 
-if (sparkleBox && !prefersReducedMotion) {
+if (!reducedMotion) {
 
-    const sparkleCount =
-        window.innerWidth < 700 ? 14 : 26;
+    spawnParticles(sparkleBox, {
+        count: responsiveCount(14, 26),
+        className: "sparkle",
+        style: sparkle => {
 
+            const size = randomBetween(1.5, 3.5);
 
-    for (let i = 0; i < sparkleCount; i++) {
+            sparkle.style.left =
+                randomBetween(0, 100) + "vw";
 
-        const sparkle =
-            document.createElement("div");
+            sparkle.style.top =
+                randomBetween(60, 100) + "vh";
 
+            sparkle.style.animationDuration =
+                randomBetween(10, 24) + "s";
 
-        sparkle.className = "sparkle";
+            sparkle.style.animationDelay =
+                randomBetween(0, 10) + "s";
 
+            sparkle.style.width = size + "px";
 
-        sparkle.style.left =
-            Math.random() * 100 + "vw";
+            sparkle.style.height = size + "px";
 
-
-        sparkle.style.top =
-            (60 + Math.random() * 40) + "vh";
-
-
-        sparkle.style.animationDuration =
-            (10 + Math.random() * 14) + "s";
-
-
-        sparkle.style.animationDelay =
-            Math.random() * 10 + "s";
-
-
-        const size =
-            1.5 + Math.random() * 2;
-
-
-        sparkle.style.width =
-            size + "px";
-
-
-        sparkle.style.height =
-            size + "px";
-
-
-        sparkleBox.appendChild(sparkle);
-
-    }
+        }
+    });
 
 }
 
@@ -372,46 +328,31 @@ if (sparkleBox && !prefersReducedMotion) {
 // FLOATING HEARTS
 // =========================
 
-const hearts =
-    document.getElementById("hearts");
+const hearts = byId("hearts");
 
 
-if (hearts && !prefersReducedMotion) {
+if (!reducedMotion) {
 
-    const heartCount =
-        window.innerWidth < 700 ? 8 : 15;
+    spawnParticles(hearts, {
+        count: responsiveCount(8, 15),
+        className: "heart",
+        content: "♥",
+        style: heart => {
 
+            heart.style.left =
+                randomBetween(0, 100) + "vw";
 
-    for (let i = 0; i < heartCount; i++) {
+            heart.style.animationDelay =
+                randomBetween(0, 10) + "s";
 
-        const heart =
-            document.createElement("div");
+            heart.style.animationDuration =
+                randomBetween(8, 16) + "s";
 
+            heart.style.fontSize =
+                randomBetween(12, 24) + "px";
 
-        heart.className = "heart";
-
-        heart.innerHTML = "♥";
-
-
-        heart.style.left =
-            Math.random() * 100 + "vw";
-
-
-        heart.style.animationDelay =
-            Math.random() * 10 + "s";
-
-
-        heart.style.animationDuration =
-            (8 + Math.random() * 8) + "s";
-
-
-        heart.style.fontSize =
-            (12 + Math.random() * 12) + "px";
-
-
-        hearts.appendChild(heart);
-
-    }
+        }
+    });
 
 }
 
@@ -420,20 +361,13 @@ if (hearts && !prefersReducedMotion) {
 // CANDLE
 // =========================
 
-const candle =
-    document.getElementById("candleWrap");
+const candle = byId("candleWrap");
 
+const wishMessage = byId("wishMessage");
 
-const wishMessage =
-    document.getElementById("wishMessage");
+const hint = byId("candleHint");
 
-
-const hint =
-    document.getElementById("candleHint");
-
-
-const burst =
-    document.getElementById("wishBurst");
+const burst = byId("wishBurst");
 
 
 let blown = false;
@@ -450,50 +384,34 @@ function createBurst() {
     const particleCount = 20;
 
 
-    for (
-        let i = 0;
-        i < particleCount;
-        i++
-    ) {
+    spawnParticles(burst, {
+        count: particleCount,
+        className: "wish-particle",
+        style: (particle, index) => {
 
-        const particle =
-            document.createElement("div");
+            const angle =
+                (Math.PI * 2 * index) /
+                particleCount;
 
+            const distance =
+                randomBetween(40, 100);
 
-        particle.className =
-            "wish-particle";
+            const x =
+                Math.cos(angle) * distance;
 
+            const y =
+                Math.sin(angle) * distance - 20;
 
-        const angle =
-            (Math.PI * 2 * i) /
-            particleCount;
+            particle.style.setProperty(
+                "--tx",
+                `translate(${x}px, ${y}px)`
+            );
 
+            particle.style.animationDelay =
+                randomBetween(0, 0.15) + "s";
 
-        const distance =
-            40 + Math.random() * 60;
-
-
-        const x =
-            Math.cos(angle) * distance;
-
-
-        const y =
-            Math.sin(angle) * distance - 20;
-
-
-        particle.style.setProperty(
-            "--tx",
-            `translate(${x}px, ${y}px)`
-        );
-
-
-        particle.style.animationDelay =
-            Math.random() * 0.15 + "s";
-
-
-        burst.appendChild(particle);
-
-    }
+        }
+    });
 
 
     requestAnimationFrame(() => {
@@ -542,33 +460,7 @@ function blowCandle() {
 }
 
 
-if (candle) {
-
-    candle.addEventListener(
-        "click",
-        blowCandle
-    );
-
-
-    candle.addEventListener(
-        "keydown",
-        event => {
-
-            if (
-                event.key === "Enter" ||
-                event.key === " "
-            ) {
-
-                event.preventDefault();
-
-                blowCandle();
-
-            }
-
-        }
-    );
-
-}
+onActivate(candle, blowCandle);
 
 
 // =========================
@@ -577,8 +469,7 @@ if (candle) {
 
 function showSecret() {
 
-    const secret =
-        document.getElementById("secret");
+    const secret = byId("secret");
 
 
     if (!secret) return;
